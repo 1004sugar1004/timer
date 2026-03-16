@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IB ATL Reflection Timer</title>
+    <!-- 구글 폰트 적용: 나눔고딕 -->
+    <link href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* 색상 변수 설정 */
+            --sky-blue: #e0f2fe;
+            --sunset-orange: #ffedd5;
+            --text-main: #334155;
+            --accent: #0ea5e9;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Nanum Gothic', sans-serif;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background-color: var(--sky-blue);
+            transition: background-color 1s ease;
+            overflow: hidden;
+            color: var(--text-main);
+        }
+
+        /* 메인 컨테이너 */
+        .container {
+            text-align: center;
+            padding: 2rem;
+            z-index: 10;
+        }
+
+        /* 식물 애니메이션 영역 */
+        #plant-display {
+            font-size: 120px;
+            margin-bottom: 10px;
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            filter: drop-shadow(0 10px 15px rgba(0,0,0,0.1));
+        }
+
+        /* 타이머 숫자 */
+        #timer {
+            font-size: 80px;
+            font-weight: 800;
+            margin: 10px 0;
+            letter-spacing: -2px;
+        }
+
+        /* 하단 컨트롤 버튼 */
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 18px;
+            font-weight: 700;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            background: white;
+            color: var(--text-main);
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            transition: all 0.2s ease;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        #start-btn {
+            background-color: var(--accent);
+            color: white;
+        }
+
+        /* 성찰 모달 (팝업) */
+        #modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(8px);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal {
+            background: white;
+            padding: 40px;
+            border-radius: 30px;
+            max-width: 450px;
+            width: 90%;
+            box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+            text-align: center;
+            animation: popIn 0.5s cubic-bezier(0.26, 0.53, 0.74, 1.48);
+        }
+
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.5); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .modal h2 {
+            margin-top: 0;
+            color: #0369a1;
+            font-size: 28px;
+        }
+
+        .modal p {
+            line-height: 1.6;
+            font-size: 18px;
+            color: #475569;
+        }
+
+        .atl-list {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin: 20px 0;
+        }
+
+        .atl-tag {
+            background: #f1f5f9;
+            padding: 5px 12px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #64748b;
+        }
+
+        .close-modal-btn {
+            background: #0369a1;
+            color: white;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        /* 배경 장식 */
+        .cloud {
+            position: absolute;
+            background: white;
+            border-radius: 50px;
+            opacity: 0.6;
+            z-index: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 장식용 구름 -->
+    <div class="cloud" style="width: 100px; height: 30px; top: 10%; left: 10%;"></div>
+    <div class="cloud" style="width: 150px; height: 40px; top: 20%; right: 15%;"></div>
+
+    <div class="container">
+        <div id="plant-display">🌱</div>
+        <div id="timer">20:00</div>
+        
+        <div class="controls">
+            <button id="start-btn">탐구 시작</button>
+            <button id="reset-btn">초기화</button>
+        </div>
+    </div>
+
+    <!-- 성찰 모달 -->
+    <div id="modal-overlay">
+        <div class="modal">
+            <h2>🌳 성장이 완료되었어요!</h2>
+            <p>우리 아이들이 이 시간 동안<br>어떤 <strong>ATL 학습 기술</strong>을 발휘했나요?</p>
+            <div class="atl-list">
+                <span class="atl-tag">#사고</span>
+                <span class="atl-tag">#조사</span>
+                <span class="atl-tag">#의사소통</span>
+                <span class="atl-tag">#사회적기술</span>
+                <span class="atl-tag">#자기관리</span>
+            </div>
+            <p style="font-size: 14px; color: #94a3b8;">성찰 내용을 노션 기록지에 옮겨 적어보세요.</p>
+            <button class="close-modal-btn" onclick="closeModal()">확인</button>
+        </div>
+    </div>
+
+    <script>
+        // 설정값
+        const DEFAULT_TIME = 20 * 60; // 20분
+        let timeLeft = DEFAULT_TIME;
+        let timerInterval = null;
+
+        // DOM 요소
+        const timerDisplay = document.getElementById('timer');
+        const plantDisplay = document.getElementById('plant-display');
+        const startBtn = document.getElementById('start-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const modalOverlay = document.getElementById('modal-overlay');
+
+        // 타이머 시작/일시정지 함수
+        function toggleTimer() {
+            if (timerInterval) {
+                // 일시정지
+                clearInterval(timerInterval);
+                timerInterval = null;
+                startBtn.textContent = '계속하기';
+                startBtn.style.backgroundColor = '#059669'; // 초록색 계열
+            } else {
+                // 시작
+                startBtn.textContent = '일시정지';
+                startBtn.style.backgroundColor = '#f43f5e'; // 분홍색 계열
+                timerInterval = setInterval(() => {
+                    timeLeft--;
+                    updateUI();
+                    
+                    if (timeLeft <= 0) {
+                        completeTimer();
+                    }
+                }, 1000);
+            }
+        }
+
+        // UI 업데이트 함수 (색상, 식물, 시간)
+        function updateUI() {
+            // 시간 표시
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            timerDisplay.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+            // 진행률 계산
+            const progress = (DEFAULT_TIME - timeLeft) / DEFAULT_TIME;
+
+            // 배경색 보간 (하늘색 -> 노을색)
+            // RGB 보간 로직
+            const r = Math.floor(224 + (255 - 224) * progress);
+            const g = Math.floor(242 + (237 - 242) * progress);
+            const b = Math.floor(254 + (213 - 254) * progress);
+            document.body.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+
+            // 식물 성장 단계
+            if (progress < 0.4) {
+                plantDisplay.textContent = '🌱';
+            } else if (progress < 0.8) {
+                plantDisplay.textContent = '🌿';
+            } else {
+                plantDisplay.textContent = '🌳';
+            }
+
+            // 식물 크기 확대
+            const scale = 1 + (progress * 0.5);
+            plantDisplay.style.transform = `scale(${scale})`;
+        }
+
+        // 타이머 완료
+        function completeTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            modalOverlay.style.display = 'flex';
+            // 알림음 대신 진동 효과 (지원 시)
+            if ("vibrate" in navigator) navigator.vibrate(200);
+        }
+
+        // 초기화
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            timeLeft = DEFAULT_TIME;
+            startBtn.textContent = '탐구 시작';
+            startBtn.style.backgroundColor = '#0ea5e9';
+            updateUI();
+        }
+
+        // 모달 닫기
+        function closeModal() {
+            modalOverlay.style.display = 'none';
+            resetTimer();
+        }
+
+        // 이벤트 리스너
+        startBtn.addEventListener('click', toggleTimer);
+        resetBtn.addEventListener('click', resetTimer);
+
+        // 초기 실행
+        updateUI();
+    </script>
+</body>
+</html>
